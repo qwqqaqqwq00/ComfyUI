@@ -65,3 +65,17 @@ capability list includes `quantize_int8_convrot_weight`, but it is not
 yet exposed at the Python top level. Until it is, this tool emits the
 plain `int8_tensorwise` variant: same memory footprint and speed path,
 slightly less outlier headroom than official convrot builds.
+
+## Verified end-to-end generation
+
+`example_ref2va_i2v_workflow.json` (API format) ran a full ref2va
+generation on this machine: nvfp4_awq text encoder + the int8 diffusion
+model (8 turbo steps, res_multistep + simple scheduler, MiniMaxH3SigmaShift
+12/3) + both VAEs -> h264 mp4 with generated audio, 608x352, 124 frames
+(~5 s @ 24 fps). First run incl. model load ~4 min; warm-cache rerun ~2 min
+on M5 Max.
+
+Notes for API-format prompts on 0.47.0: top-level Autogrow inputs
+(`ref_image_0` on MiniMaxH3ReferenceToVideo) do not reconstruct into the
+execute dict — use MiniMaxH3ImageToVideo's `first_frame` instead. Required
+DynamicCombo inputs must be passed flat (`"format": "auto"` on SaveVideo).
