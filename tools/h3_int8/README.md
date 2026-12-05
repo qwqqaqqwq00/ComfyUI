@@ -97,3 +97,11 @@ re-run (resume); `--force` regenerates. Seeds default to a stable hash of
 the file stem, so re-runs reproduce. The script starts a ComfyUI server
 from this checkout when none is reachable on `--port` (default 8191) and
 stops it on exit; a running server is reused and left alone.
+
+`--prompt "xxx"` prepends a shared prefix to every pair's prompt; the final
+text is `xxx` + a newline + the pair's `.txt` content (or just `xxx` for
+`--allow-empty` pairs without a txt).
+
+```bash
+python tools/h3_int8/batch_ref2va.py <folder> --prompt "High quality, cinematic."
+```

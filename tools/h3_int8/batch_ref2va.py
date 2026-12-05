@@ -147,6 +147,7 @@ def main():
     ap.add_argument("--shift-video", type=float, default=12.0)
     ap.add_argument("--shift-audio", type=float, default=3.0)
     ap.add_argument("--seed", type=int, default=None, help="default: stable hash of the file stem")
+    ap.add_argument("--prompt", default="", help="prefix prepended to every pair's .txt content, joined by a newline")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--force", action="store_true", help="regenerate even if output exists")
     ap.add_argument("--allow-empty", action="store_true", help="generate pairs without a .txt using a generic prompt")
@@ -198,8 +199,13 @@ def main():
             # unique name in ComfyUI input dir so re-runs never mix files
             remote_name = f"batch_{seed}_{img.name}"
             shutil.copy2(img, input_dir / remote_name)
-            text = txt.read_text(encoding="utf-8", errors="replace").strip() if txt else \
-                "Cinematic shot, gentle motion, natural lighting. Use <Picture 1> as the primary reference frame."
+            file_text = txt.read_text(encoding="utf-8", errors="replace").strip() if txt else ""
+            if args.prompt:
+                text = args.prompt + ("\n" + file_text if file_text else "")
+            elif file_text:
+                text = file_text
+            else:
+                text = "Cinematic shot, gentle motion, natural lighting. Use <Picture 1> as the primary reference frame."
             wf = build_prompt(workflow, remote_name, text, args, seed, img.stem)
             print(f"[{i}/{len(pairs)}] {img.stem}: seed={seed} -> {out_path.name}", flush=True)
             try:
