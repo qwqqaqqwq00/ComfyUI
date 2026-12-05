@@ -100,6 +100,35 @@ def build_prompt(workflow: dict, img_name: str, text: str, args, seed: int, stem
     return wf
 
 
+def normalize_argv(argv):
+    # tolerate input-method artifacts: em/en/fullwidth dashes instead of "--",
+    # curly or straight quotes around a value (the shell does not strip “...”)
+    out = []
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        m = re.match(r"^([-—–－]+)(.*)", a)
+        if m and m.group(1) and not m.group(2)[:1].isdigit():
+            a = "--" + m.group(2)
+        open_curly, close_curly = a.count("\u201c"), a.count("\u201d")
+        unclosed = open_curly > close_curly or a.count('"') % 2 == 1
+        if unclosed:
+            i += 1
+            while unclosed and i < len(argv) and argv[i][:1] not in ("-", "\u2014", "\u2013", "\uff0d"):
+                a += " " + argv[i]
+                open_curly += argv[i].count("\u201c")
+                close_curly += argv[i].count("\u201d")
+                unclosed = open_curly > close_curly or a.count('"') % 2 == 1
+                i += 1
+            out.append(a.replace("\u201c", "").replace("\u201d", "").replace('"', ""))
+            continue
+        elif (open_curly or close_curly or a.count('"')) and a[:1] in ("\u201c", '"') and a[-1:] in ("\u201d", '"'):
+            a = a[1:-1]
+        out.append(a)
+        i += 1
+    return out
+
+
 def run_one(base, wf, out_path: Path, timeout):
     t0 = time.time()
     pid = api(base, "/prompt", {"prompt": wf, "client_id": "batch_ref2va"})["prompt_id"]
@@ -153,7 +182,7 @@ def main():
     ap.add_argument("--allow-empty", action="store_true", help="generate pairs without a .txt using a generic prompt")
     ap.add_argument("--item-timeout", type=int, default=1800)
     ap.add_argument("--keep-server", action="store_true")
-    args = ap.parse_args()
+    args = ap.parse_args(normalize_argv(sys.argv[1:]))
 
     folder = Path(args.folder).expanduser().resolve()
     if not folder.is_dir():

@@ -105,3 +105,10 @@ text is `xxx` + a newline + the pair's `.txt` content (or just `xxx` for
 ```bash
 python tools/h3_int8/batch_ref2va.py <folder> --prompt "High quality, cinematic."
 ```
+
+The script tolerates input-method artifacts on the command line: an
+em/en/fullwidth dash instead of `--` (—prompt), curly quotes around a
+value (`--prompt “A real shot”`), straight-quote values that arrive
+pre-split (`"A` + `real` + `shot"`), and a single-dash long option
+(`-prompt`), so `—prompt “A real shot”` parses the same as
+`--prompt "A real shot"`.
