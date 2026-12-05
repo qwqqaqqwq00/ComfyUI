@@ -79,3 +79,21 @@ Notes for API-format prompts on 0.47.0: top-level Autogrow inputs
 (`ref_image_0` on MiniMaxH3ReferenceToVideo) do not reconstruct into the
 execute dict — use MiniMaxH3ImageToVideo's `first_frame` instead. Required
 DynamicCombo inputs must be passed flat (`"format": "auto"` on SaveVideo).
+
+## Batch generation
+
+`batch_ref2va.py` loops a folder of (image, prompt) pairs — `abc-time1.png`
++ `abc-time1.txt`, `abc-time2.png` + `abc-time2.txt`, ... — and writes
+`<stem>.mp4` for each:
+
+```bash
+python tools/h3_int8/batch_ref2va.py <folder>            # 608x352, 124 frames, 8 steps
+python tools/h3_int8/batch_ref2va.py <folder> --length 248 --height 768 --width 1344
+```
+
+Images without a matching `.txt` are reported and skipped (`--allow-empty`
+to include them with a generic prompt). Existing outputs are skipped on
+re-run (resume); `--force` regenerates. Seeds default to a stable hash of
+the file stem, so re-runs reproduce. The script starts a ComfyUI server
+from this checkout when none is reachable on `--port` (default 8191) and
+stops it on exit; a running server is reused and left alone.
